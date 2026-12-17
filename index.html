@@ -2161,7 +2161,12 @@
     if (!name || !email || !body) { status.textContent = 'Please complete all fields.'; return; }
     submitButton.disabled = true; status.textContent = 'Submitting your commentâ€¦';
     const {data, error} = await client.rpc('submit_community_comment',{p_name:name,p_email:email,p_body:body,p_parent_id:null});
-    if (error) { console.error(error); status.textContent = 'Could not submit. Please confirm that the Supabase SQL setup is complete and try again.'; submitButton.disabled = false; return; }
+    if (error) {
+      console.error('Community comment submission failed:', error);
+      status.textContent = 'SUBMISSION ERROR: ' + (error.message || 'Unknown error') + (error.code ? ' | Code: ' + error.code : '');
+      submitButton.disabled = false;
+      return;
+    }
     form.reset(); status.textContent = 'Your comment was posted successfully.'; submitButton.disabled = false; await load();
   });
   list.addEventListener('click', async event => {
@@ -2357,6 +2362,7 @@
 <!-- END MI_CORTEX_ADMIN_TRIPLE_CLICK_PATCH -->
 </body>
 </html>
+
 
 
 

@@ -1,0 +1,155 @@
+﻿
+  index.html:1789:</section>
+  index.html:1790:</main>
+  index.html:1791:
+> index.html:1792:<!-- Community Comments Section (Supabase-connected) -->
+  index.html:1793:<section id="community-comments" aria-labelledby="community-comments-title">
+  index.html:1794:  <div class="community-wrap">
+  index.html:1795:    <p class="community-kicker">MI CORTEX X COMMUNITY</p>
+  index.html:1796:    <h2 id="community-comments-title">Community Comments</h2>
+  index.html:1797:    <p class="community-lead">A place to share feedback, ideas and questions with the MI CORTEX X 
+community. Keep every contribution respectful and constructive.</p>
+  index.html:1798:    <div class="community-grid">
+  index.html:1799:      <div class="community-panel">
+  index.html:1800:        <h3>Leave a Comment</h3>
+> index.html:1801:        <form id="communityCommentForm" autocomplete="on">
+  index.html:1802:          <label class="community-field"><span>Your Name</span><input type="text" name="name" 
+placeholder="Enter your name" maxlength="60" autocomplete="name" required></label>
+  index.html:1803:          <label class="community-field"><span>Email Address</span><input type="email" name="email" 
+placeholder="Enter your email address" maxlength="254" autocomplete="email" required></label>
+> index.html:1804:          <label class="community-field"><span>Your Comment</span><textarea name="comment" 
+placeholder="Write your comment here..." maxlength="2000" required></textarea></label>
+> index.html:1805:          <p class="community-private">Your email address is intended for private verification and 
+moderation purposes. It will not be displayed publicly. Do not include sensitive personal information in your 
+comment.</p>
+> index.html:1806:          <button class="community-submit" type="submit">Submit Comment</button>
+  index.html:1807:          <p class="community-status" id="communityStatus" role="status" 
+aria-live="polite">Connecting to the community databaseâ€¦</p>
+  index.html:1808:        </form>
+  index.html:1809:      </div>
+  index.html:1810:      <div class="community-panel">
+  index.html:1811:        <h3>Community Discussion</h3>
+  index.html:2108:})();
+  index.html:2109:</script>
+  index.html:2110:
+> index.html:2111:<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  index.html:2112:<script>
+  index.html:2113:(() => {
+> index.html:2114:  const SUPABASE_URL = 'https://cocyguuzuhpsaqbawswo.supabase.co';
+> index.html:2115:  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_YzdHmOzkaCkg3wo-Q3SeJA_5VLZdCoL';
+> index.html:2116:  const form = document.getElementById('communityCommentForm');
+  index.html:2117:  const list = document.getElementById('communityCommentList');
+  index.html:2118:  const status = document.getElementById('communityStatus');
+  index.html:2119:  if (!form || !list || !status) return;
+  index.html:2120:  const submitButton = form.querySelector('button[type="submit"]');
+> index.html:2121:  const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  index.html:2122:  if (!client) { status.textContent = 'The community service could not load. Please refresh and try 
+again.'; submitButton.disabled = true; return; }
+  index.html:2123:  let comments = [];
+  index.html:2124:  let likes = [];
+  index.html:2125:  let visitorId;
+  index.html:2126:  try {
+  index.html:2149:      client.from('comments').select('id,name,body,parent_id,created_at').eq('is_visible',true).order
+('created_at',{ascending:true}).limit(500),
+  index.html:2150:      client.from('comment_likes').select('comment_id,visitor_id').limit(5000)
+  index.html:2151:    ]);
+> index.html:2152:    if (ce || le) { console.error(ce || le); status.textContent = 'Could not load comments yet. 
+Please check that the Supabase SQL setup has been completed.'; return; }
+  index.html:2153:    comments = c || []; likes = l || []; render(); status.textContent = 'Connected. Your email 
+address is kept private and is not shown with comments.'; submitButton.disabled = false;
+  index.html:2154:  }
+> index.html:2155:  form.addEventListener('submit', async event => {
+  index.html:2156:    event.preventDefault();
+  index.html:2157:    const fd = new FormData(form);
+  index.html:2158:    const name = String(fd.get('name')||'').trim();
+  index.html:2159:    const email = String(fd.get('email')||'').trim();
+  index.html:2160:    const body = String(fd.get('comment')||'').trim();
+  index.html:2161:    if (!name || !email || !body) { status.textContent = 'Please complete all fields.'; return; }
+> index.html:2162:    submitButton.disabled = true; status.textContent = 'Submitting your commentâ€¦';
+  index.html:2163:    const {data, error} = await 
+client.rpc('submit_community_comment',{p_name:name,p_email:email,p_body:body,p_parent_id:null});
+> index.html:2164:    if (error) { console.error(error); status.textContent = 'Could not submit. Please confirm that 
+the Supabase SQL setup is complete and try again.'; submitButton.disabled = false; return; }
+> index.html:2165:    form.reset(); status.textContent = 'Your comment was posted successfully.'; 
+submitButton.disabled = false; await load();
+  index.html:2166:  });
+  index.html:2167:  list.addEventListener('click', async event => {
+  index.html:2168:    const likeBtn = event.target.closest('[data-like]');
+  index.html:2169:    const replyBtn = event.target.closest('[data-reply]');
+  index.html:2170:    if (likeBtn) {
+  index.html:2173:        const {error} = await 
+client.from('comment_likes').delete().eq('comment_id',id).eq('visitor_id',visitorId);
+  index.html:2174:        if (error) status.textContent = 'Unable to update like. Please try again.';
+  index.html:2175:      } else {
+> index.html:2176:        const {error} = await 
+client.from('comment_likes').insert({comment_id:id,visitor_id:visitorId});
+  index.html:2177:        if (error && error.code !== '23505') status.textContent = 'Unable to add like. Please try 
+again.';
+  index.html:2178:      }
+  index.html:2179:      await load(); return;
+  index.html:2180:    }
+  index.html:2181:    if (replyBtn) {
+  index.html:2185:      const box = document.createElement('form'); box.className='community-inline-reply';
+  index.html:2186:      box.innerHTML = '<input name="name" maxlength="60" placeholder="Your name" required><input 
+name="email" type="email" maxlength="254" placeholder="Your email (private)" required><textarea name="body" 
+maxlength="2000" placeholder="Write a replyâ€¦" required></textarea><button class="community-action" 
+type="submit">Post Reply</button>';
+  index.html:2187:      article.appendChild(box);
+> index.html:2188:      box.addEventListener('submit', async e => {
+  index.html:2189:        e.preventDefault(); const f=new FormData(box); const n=String(f.get('name')||'').trim(), 
+em=String(f.get('email')||'').trim(), b=String(f.get('body')||'').trim();
+  index.html:2190:        const btn=box.querySelector('button'); btn.disabled=true;
+  index.html:2191:        const {error}=await 
+client.rpc('submit_community_comment',{p_name:n,p_email:em,p_body:b,p_parent_id:id});
+  index.html:2192:        if(error){console.error(error);status.textContent='Could not post reply. Please try 
+again.';btn.disabled=false;return;}
+  index.html:2193:        status.textContent='Reply posted.'; await load();
+  index.html:2246:  </div>
+  index.html:2247:</div>
+  index.html:2248:
+> index.html:2249:<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  index.html:2250:<script>
+  index.html:2251:(() => {
+  index.html:2252:  const overlay = document.getElementById('miAdminLoginOverlay');
+  index.html:2253:  const form = document.getElementById('miAdminLoginForm');
+  index.html:2254:  const status = document.getElementById('miAdminLoginStatus');
+  index.html:2256:  let clickCount = 0;
+  index.html:2257:  let clickTimer = null;
+  index.html:2258:
+> index.html:2259:  const supabaseUrl = 'https://cocyguuzuhpsaqbawswo.supabase.co';
+> index.html:2260:  const supabaseKey = 'sb_publishable_YzdHmOzkaCkg3wo-Q3SeJA_5VLZdCoL';
+  index.html:2261:
+  index.html:2262:  document.getElementById('miAdminLoginClose').addEventListener('click', () => {
+  index.html:2263:    overlay.style.display = 'none';
+  index.html:2264:    status.textContent = '';
+  index.html:2265:  });
+  index.html:2306:    clickTimer = setTimeout(() => { clickCount = 0; }, 1200);
+  index.html:2307:  }, true);
+  index.html:2308:
+> index.html:2309:  form.addEventListener('submit', async event => {
+  index.html:2310:    event.preventDefault();
+  index.html:2311:    status.textContent = 'Verifying administrator access...';
+  index.html:2312:    loginButton.disabled = true;
+  index.html:2313:
+  index.html:2314:    try {
+> index.html:2315:      if (!window.supabase || !window.supabase.createClient) {
+  index.html:2316:        throw new Error('Authentication service could not load.');
+  index.html:2317:      }
+  index.html:2318:
+> index.html:2319:      const client = window.supabase.createClient(supabaseUrl, supabaseKey);
+  index.html:2320:
+  index.html:2321:      const { data, error } = await client.auth.signInWithPassword({
+  index.html:2322:        email: document.getElementById('miAdminEmail').value.trim(),
+  index.html:2323:        password: document.getElementById('miAdminPassword').value
+  index.html:2324:      });
+  index.html:2342:      status.style.color = '#8df0b0';
+  index.html:2343:
+  index.html:2344:      window.dispatchEvent(new CustomEvent('mi-cortex-admin-authenticated', {
+> index.html:2345:        detail: { user: data.user, supabase: client }
+  index.html:2346:      }));
+  index.html:2347:
+  index.html:2348:    } catch (error) {
+  index.html:2349:      status.style.color = '#ffb9b9';
+  index.html:2350:      status.textContent = error.message || 'Login failed.';
+
+
