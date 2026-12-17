@@ -1442,6 +1442,39 @@
 .mci-comment-menu-list button{background:transparent;color:white;text-align:left;border:0;padding:9px;cursor:pointer}
 .mci-comment-menu-list button:hover{background:#334155}
 </style>
+<style id="mci-comment-visual-update-v3">
+.community-submit {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 165px;
+    padding: 14px 26px !important;
+    margin-top: 12px;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: linear-gradient(135deg, #c49a28, #f4d778) !important;
+    color: #111827 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    transition: transform .2s ease, filter .2s ease;
+}
+.community-submit:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+.community-submit:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+.community-action.community-like.is-liked {
+    color: #e53945 !important;
+    font-weight: 700;
+}
+.community-action.community-like {
+    transition: color .2s ease;
+}
+</style>
 </head>
 <body id="top">
 <div aria-label="Website classification" class="official-subsite-strip" role="note"><span>OFFICIAL NOTICE</span> THIS IS AN MI CORTEX X DIGITAL PLATFORM</div>
@@ -1820,8 +1853,8 @@
       <div class="community-panel">
         <h3>Leave a Comment</h3>
         <form id="communityCommentForm" autocomplete="on">
-          <label class="community-field"><span>Your Name</span><input type="text" name="name" placeholder="Enter your name" maxlength="60" autocomplete="name" required></label>
-          <label class="community-field"><span>Email Address</span><input type="email" name="email" placeholder="Enter your email address" maxlength="254" autocomplete="email" required></label>
+          <label class="community-field"><span>Your Name</span><input type="text" name="name" placeholder="Enter your name (optional)" maxlength="60" autocomplete="name"></label>
+          <label class="community-field"><span>Email Address</span><input type="email" name="email" placeholder="Enter your email address (optional)" maxlength="254" autocomplete="email"></label>
           <label class="community-field"><span>Your Comment</span><textarea name="comment" placeholder="Write your comment here..." maxlength="2000" required></textarea></label>
           <p class="community-private">Your email address is intended for private verification and moderation purposes. It will not be displayed publicly. Do not include sensitive personal information in your comment.</p>
           <button class="community-submit" type="submit">Submit Comment</button>
@@ -2157,7 +2190,7 @@
     return `<article class="community-comment" data-comment-id="${esc(c.id)}">
       <div class="community-comment-head"><span class="community-comment-name">${esc(c.name)}</span><time class="community-comment-date">${esc(niceDate(c.created_at))}</time></div>
       <p class="community-comment-body">${esc(c.body)}</p>
-      <div class="community-comment-actions"><button class="community-action" type="button" data-like="${esc(c.id)}">${likedByMe(c.id)?'♥ Liked':'♡ Like'} · ${likeCount(c.id)}</button><button class="community-action" type="button" data-reply="${esc(c.id)}">↩ Reply</button></div>
+      <div class="community-comment-actions"><button class="community-action community-like ${likedByMe(c.id)?'is-liked':'}" type="button" data-like="${esc(c.id)}">${likedByMe(c.id)?'♥ Liked':'♡ Like'} · ${likeCount(c.id)}</button><button class="community-action" type="button" data-reply="${esc(c.id)}">↩ Reply</button></div>
       <div class="community-replies">${replies.map(r=>commentHtml(r,true)).join('')}</div>
       </article>`;
   }
@@ -2179,7 +2212,7 @@
     const name = String(fd.get('name')||'').trim();
     const email = String(fd.get('email')||'').trim();
     const body = String(fd.get('comment')||'').trim();
-    if (!name || !email || !body) { status.textContent = 'Please complete all fields.'; return; }
+    if (!body) { status.textContent = 'Please complete all fields.'; return; }
     submitButton.disabled = true; status.textContent = 'Submitting your comment…';
     const {data, error} = await client.rpc('submit_community_comment',{p_name:name,p_email:email,p_body:body,p_parent_id:null});
     if (error) { console.error(error); status.textContent = 'Could not submit. Please confirm that the Supabase SQL setup is complete and try again.'; submitButton.disabled = false; return; }
@@ -2204,7 +2237,7 @@
       const article = replyBtn.closest('.community-comment');
       if (article.querySelector('.community-inline-reply')) return;
       const box = document.createElement('form'); box.className='community-inline-reply';
-      box.innerHTML = '<input name="name" maxlength="60" placeholder="Your name" required><input name="email" type="email" maxlength="254" placeholder="Your email (private)" required><textarea name="body" maxlength="2000" placeholder="Write a reply…" required></textarea><button class="community-action" type="submit">Post Reply</button>';
+      box.innerHTML = '<input name="name" maxlength="60" placeholder="Your name (optional)"><input name="email" type="email" maxlength="254" placeholder="Your email (optional, private)"><textarea name="body" maxlength="2000" placeholder="Write a reply…" required></textarea><button class="community-action" type="submit">Post Reply</button>';
       article.appendChild(box);
       box.addEventListener('submit', async e => {
         e.preventDefault(); const f=new FormData(box); const n=String(f.get('name')||'').trim(), em=String(f.get('email')||'').trim(), b=String(f.get('body')||'').trim();
