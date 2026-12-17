@@ -2190,7 +2190,7 @@
     return `<article class="community-comment" data-comment-id="${esc(c.id)}">
       <div class="community-comment-head"><span class="community-comment-name">${esc(c.name)}</span><time class="community-comment-date">${esc(niceDate(c.created_at))}</time></div>
       <p class="community-comment-body">${esc(c.body)}</p>
-      <div class="community-comment-actions"><button class="community-action community-like ${likedByMe(c.id)?'is-liked':'}" type="button" data-like="${esc(c.id)}">${likedByMe(c.id)?'♥ Liked':'♡ Like'} · ${likeCount(c.id)}</button><button class="community-action" type="button" data-reply="${esc(c.id)}">↩ Reply</button></div>
+      <div class="community-comment-actions"><button class="community-action community-like ${likedByMe(c.id)?'is-liked':''}" type="button" data-like="${esc(c.id)}">${likedByMe(c.id)?'♥ Liked':'♡ Like'} · ${likeCount(c.id)}</button><button class="community-action" type="button" data-reply="${esc(c.id)}">↩ Reply</button></div>
       <div class="community-replies">${replies.map(r=>commentHtml(r,true)).join('')}</div>
       </article>`;
   }
