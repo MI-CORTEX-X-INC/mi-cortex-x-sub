@@ -2198,6 +2198,163 @@
 })();
 </script>
 
+<!-- MI_CORTEX_ADMIN_TRIPLE_CLICK_PATCH -->
+<style>
+#miAdminLoginOverlay {
+    display:none; position:fixed; inset:0; z-index:999999;
+    background:rgba(3,10,25,.82); backdrop-filter:blur(10px);
+    align-items:center; justify-content:center; padding:20px;
+}
+#miAdminLoginBox {
+    width:100%; max-width:410px; padding:32px;
+    border:1px solid rgba(80,150,255,.35); border-radius:20px;
+    background:#0b1428; color:white;
+    font-family:Arial,sans-serif; box-shadow:0 20px 70px #0009;
+}
+#miAdminLoginBox h2 {margin:0 0 8px;font-size:25px}
+#miAdminLoginBox p {color:#9eb2d1;font-size:13px}
+#miAdminLoginBox input {
+    width:100%; box-sizing:border-box; padding:14px;
+    margin:9px 0; border-radius:9px; border:1px solid #344967;
+    background:#111f37;color:white;font-size:14px;
+}
+#miAdminLoginBox button {
+    width:100%; padding:13px; margin-top:12px;
+    border:0;border-radius:9px;background:#2678ff;
+    color:white;font-weight:bold;cursor:pointer;
+}
+#miAdminLoginClose {
+    float:right;background:transparent!important;
+    width:auto!important;padding:0!important;margin:0!important;
+    font-size:22px;
+}
+#miAdminLoginStatus {min-height:20px;color:#ffb9b9}
+</style>
+
+<div id="miAdminLoginOverlay">
+  <div id="miAdminLoginBox">
+    <button id="miAdminLoginClose" type="button" aria-label="Close">×</button>
+    <h2>MI CORTEX X</h2>
+    <p>SECURE ADMINISTRATOR LOGIN</p>
+    <form id="miAdminLoginForm">
+      <input id="miAdminEmail" type="email" placeholder="Administrator email" required autocomplete="username">
+      <input id="miAdminPassword" type="password" placeholder="Password" required autocomplete="current-password">
+      <button id="miAdminLoginButton" type="submit">SECURE LOGIN</button>
+    </form>
+    <p id="miAdminLoginStatus" role="status"></p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const overlay = document.getElementById('miAdminLoginOverlay');
+  const form = document.getElementById('miAdminLoginForm');
+  const status = document.getElementById('miAdminLoginStatus');
+  const loginButton = document.getElementById('miAdminLoginButton');
+  let clickCount = 0;
+  let clickTimer = null;
+
+  const supabaseUrl = 'https://cocyguuzuhpsaqbawswo.supabase.co';
+  const supabaseKey = 'sb_publishable_YzdHmOzkaCkg3wo-Q3SeJA_5VLZdCoL';
+
+  document.getElementById('miAdminLoginClose').addEventListener('click', () => {
+    overlay.style.display = 'none';
+    status.textContent = '';
+  });
+
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) overlay.style.display = 'none';
+  });
+
+  document.addEventListener('click', event => {
+    const img = event.target.closest('img');
+    if (!img) return;
+
+    const header = img.closest('header, nav, .header, .navbar, .site-header');
+    if (!header) return;
+
+    const identity = [
+      img.id, img.className, img.alt, img.getAttribute('src') || ''
+    ].join(' ');
+
+    const logoMatch = /logo|brand/i.test(identity);
+
+    const headerImages = [...header.querySelectorAll('img')];
+    const largestImage = headerImages
+      .filter(image => image.getClientRects().length)
+      .sort((a,b) =>
+        (b.getBoundingClientRect().width * b.getBoundingClientRect().height) -
+        (a.getBoundingClientRect().width * a.getBoundingClientRect().height)
+      )[0];
+
+    if (!logoMatch && img !== largestImage) return;
+
+    clickCount++;
+    clearTimeout(clickTimer);
+
+    if (clickCount >= 3) {
+      clickCount = 0;
+      event.preventDefault();
+      event.stopPropagation();
+      overlay.style.display = 'flex';
+      document.getElementById('miAdminEmail').focus();
+      return;
+    }
+
+    clickTimer = setTimeout(() => { clickCount = 0; }, 1200);
+  }, true);
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    status.textContent = 'Verifying administrator access...';
+    loginButton.disabled = true;
+
+    try {
+      if (!window.supabase || !window.supabase.createClient) {
+        throw new Error('Authentication service could not load.');
+      }
+
+      const client = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+      const { data, error } = await client.auth.signInWithPassword({
+        email: document.getElementById('miAdminEmail').value.trim(),
+        password: document.getElementById('miAdminPassword').value
+      });
+
+      if (error) throw error;
+
+      const { data: admin, error: adminError } = await client
+        .from('community_admins')
+        .select('user_id')
+        .eq('user_id', data.user.id)
+        .maybeSingle();
+
+      if (adminError) throw adminError;
+
+      if (!admin) {
+        await client.auth.signOut();
+        throw new Error('Access denied. This account is not an authorized administrator.');
+      }
+
+      status.textContent = 'Admin verified. Login successful.';
+      status.style.color = '#8df0b0';
+
+      window.dispatchEvent(new CustomEvent('mi-cortex-admin-authenticated', {
+        detail: { user: data.user, supabase: client }
+      }));
+
+    } catch (error) {
+      status.style.color = '#ffb9b9';
+      status.textContent = error.message || 'Login failed.';
+    } finally {
+      loginButton.disabled = false;
+    }
+  });
+})();
+</script>
+<!-- END MI_CORTEX_ADMIN_TRIPLE_CLICK_PATCH -->
 </body>
 </html>
+
 
