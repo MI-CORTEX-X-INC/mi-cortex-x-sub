@@ -2172,7 +2172,7 @@
   const status = document.getElementById('communityStatus');
   if (!form || !list || !status) return;
   const submitButton = form.querySelector('button[type="submit"]');
-  const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const client = window.mciSupabaseClient || (window.mciSupabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY));
   if (!client) { status.textContent = 'The community service could not load. Please refresh and try again.'; submitButton.disabled = true; return; }
   let comments = [];
   let likes = [];
@@ -2199,12 +2199,31 @@
     list.innerHTML = `<p class="community-count">${comments.length} ${comments.length===1?'comment':'comments'} · Shared with the community</p>` + (roots.length ? roots.map(c=>commentHtml(c)).join('') : '<div class="community-empty"><strong>No comments yet.</strong>Be the first to start a respectful conversation.</div>');
   }
   async function load() {
-    const [{data: c, error: ce}, {data: l, error: le}] = await Promise.all([
-      client.from('comments').select('id,name,body,parent_id,created_at').eq('is_visible',true).order('created_at',{ascending:true}).limit(500),
-      client.from('comment_likes').select('comment_id,visitor_id').limit(5000)
-    ]);
-    if (ce || le) { console.error(ce || le); status.textContent = 'Could not load comments yet. Please check that the Supabase SQL setup has been completed.'; return; }
-    comments = c || []; likes = l || []; render(); status.textContent = 'Connected. Your email address is kept private and is not shown with comments.'; submitButton.disabled = false;
+    status.textContent = 'Loading community comments…';
+    submitButton.disabled = true;
+    try {
+      const [commentsResult, likesResult] = await Promise.all([
+        client.from('comments').select('id,name,body,parent_id,created_at').eq('is_visible',true).order('created_at',{ascending:true}).limit(500),
+        client.from('comment_likes').select('comment_id,visitor_id').limit(5000)
+      ]);
+      const {data: c, error: ce} = commentsResult;
+      const {data: l, error: le} = likesResult;
+      if (ce || le) {
+        console.error('Community comments load failed:', ce || le);
+        status.textContent = 'Could not load comments. Please refresh the page or try again later.';
+        submitButton.disabled = false;
+        return;
+      }
+      comments = c || [];
+      likes = l || [];
+      render();
+      status.textContent = 'Connected. Your email address is kept private and is not shown with comments.';
+      submitButton.disabled = false;
+    } catch (error) {
+      console.error('Community comments unexpected error:', error);
+      status.textContent = 'The community service could not connect. Please refresh the page and try again.';
+      submitButton.disabled = false;
+    }
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -2248,6 +2267,7 @@
       });
     }
   });
+  list.addEventListener('mci-admin-refresh', load);
   client.channel('community-comments-live').on('postgres_changes',{event:'*',schema:'public',table:'comments'},load).on('postgres_changes',{event:'*',schema:'public',table:'comment_likes'},load).subscribe();
   load();
 })();
@@ -2278,7 +2298,7 @@
 
   const URL = 'https://cocyguuzuhpsaqbawswo.supabase.co';
   const KEY = 'sb_publishable_YzdHmOzkaCkg3wo-Q3SeJA_5VLZdCoL';
-  const client = window.supabase?.createClient(URL, KEY);
+  const client = window.mciSupabaseClient || (window.mciSupabaseClient = window.supabase?.createClient(URL, KEY));
   const overlay = document.getElementById('mciAdminOverlay');
   const loginBox = document.getElementById('mciAdminLogin');
   const dashboard = document.getElementById('mciAdminDashboard');
